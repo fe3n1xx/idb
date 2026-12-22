@@ -1,0 +1,4 @@
+db file.db;
+
+reads hello;
+append s variable4: "Hello4";

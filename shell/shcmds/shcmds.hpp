@@ -1,0 +1,17 @@
+//
+// Created by nm on 22/12/2026.
+//
+#pragma once
+
+#ifndef IDB_SHCMDS_HPP
+#define IDB_SHCMDS_HPP
+
+#include <string>
+
+std::string readSValue(std::string fileW, std::string name);
+std::optional<int> readIValue(std::string fileW, std::string name);
+std::optional<bool> readBValue(std::string fileW, std::string name);
+std::optional<float> readFValue(std::string fileW, std::string name);
+void writeValue(std::string type, std::string fileW, std::string name, std::string value);
+
+#endif //IDB_SHCMDS_HPP
