@@ -1,0 +1,7 @@
+s var2 "hello"
+s var20 "hello"
+i notAvariableB 42
+s other_str "updated world"
+i variableB7 99
+b tantvariableBn6 false
+f version 2.75

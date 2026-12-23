@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+set -e
+
 banner='
     \033[0;1;34;94m██\033[0m           \033[0;34m▄▄\033[0m  \033[0;34m▄▄\033[0m
     \033[0;34m▀▀\033[0m           \033[0;37m██\033[0m  \033[0;37m██\033[0m
@@ -14,7 +16,6 @@ cmake -B build
 cmake --build build
 sudo cmake --install build
 
-idb -v
 printf "\nThank you for using idb"
 
 

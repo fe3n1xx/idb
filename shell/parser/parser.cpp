@@ -11,6 +11,22 @@
 #include <string>
 #include <bits/locale_facets_nonio.h>
 #include <sstream>
+#include <openssl/sha.h>
+#include <iomanip>
+
+std::string sha256(const std::string& input)
+{
+    unsigned char hash[SHA256_DIGEST_LENGTH];
+    SHA256(reinterpret_cast<const unsigned char*>(input.c_str()), input.size(), hash);
+
+    std::ostringstream out;
+    for (unsigned char c : hash)
+    {
+        out << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(c);
+    }
+    return out.str();
+}
+
 
 std::string db(std::string line)
 {
@@ -88,7 +104,15 @@ std::string remPfxAndSC(std::string str)
     else if (str.rfind("db ", 0) == 0)
     {
         str.erase(0, 3);
+    } else if (str.rfind("findv ", 0) == 0)
+    {
+        str.erase(0, 6);
     }
+    else if (str.rfind("findn ", 0) == 0)
+    {
+        str.erase(0, 6);
+    }
+
     // remove ; (SC)
     size_t semi = str.find_first_of(";");
     if (semi != std::string::npos)
@@ -102,24 +126,26 @@ std::string remPfxAndSC(std::string str)
  * PARSER
  */
 
-void parse(std::string sh)
+std::string parse(std::string sh, std::string lockedDb, std::string requiredPassHash)
 {
     std::ifstream file(sh);
     if (!file.is_open())
     {
-        std::cerr << "Error opening file " << sh << std::endl;
-        return;
+        return "Error opening file " + sh + "\n";
     }
 
-    std::string f = "";
+    std::ostringstream out; // Collects all output across the whole script
+    std::string f = lockedDb;
+    bool isNetwork = !lockedDb.empty();
+    bool isAuthed = !isNetwork || requiredPassHash.empty(); // Local mode is always authed
     std::string line;
-
-    std::string type;
-    std::string name;
-    std::string value;
 
     while (std::getline(file, line))
     {
+        std::string type;
+        std::string name;
+        std::string value;
+
         // Strip leading space
         size_t firstChar = line.find_first_not_of(" \t");
         if (firstChar == std::string::npos) {
@@ -131,53 +157,104 @@ void parse(std::string sh)
         if (line.rfind("//", 0) == 0) {
             continue;
         }
+
         // Route the command
         if (line.rfind("db ", 0) == 0) {
+            if (isNetwork) {
+                return "Error: Changing database is forbidden over network.\n";
+            }
             f = db(line);
+        } else if (line.rfind("auth ", 0) == 0) {
+            std::string pass = line.substr(5);
+            size_t semi = pass.find(';');
+            if (semi != std::string::npos) pass.erase(semi);
+
+            size_t s = pass.find_first_not_of(" \t");
+            size_t e = pass.find_last_not_of(" \t");
+            pass = (s == std::string::npos) ? "" : pass.substr(s, e - s + 1);
+
+            if (sha256(pass) == requiredPassHash) {
+                isAuthed = true;
+            } else {
+                return "Error: Invalid password.\n";
+            }
         } else if (line.rfind("exit", 0) == 0) {
             break;
-
         } else if (f.empty()) {
-            std::cerr << "Error: No database selected.\n";
+            out << "Error: No database selected.\n";
             continue;
         } else if (line.rfind("add ", 0) == 0) {
-            // add s hello "woo har";
+            if (!isAuthed) return "Error: Authentication required for 'add'.\n";
             line = remPfxAndSC(line);
             std::istringstream stream(line);
-            stream >> type >> name;
-            std::getline(stream >> std::ws, value);
-            add(f, type, name, value);
-        } else if (line.rfind("set ", 0) == 0) {
-            // set s hello "nmt";
-            line = remPfxAndSC(line);
-            std::istringstream stream(line);
-            stream >> type >> name;
-            std::getline(stream >> std::ws, value);
-            set(f, type, name, value);
-        } else if (line.rfind("del ", 0) == 0) {
-            // del hello;
-            line = remPfxAndSC(line);
-            std::istringstream stream(line);
-            idbshDelete(f, line);
-        } else if (line.rfind("read ", 0) == 0) {
-            // read s hello;
-            line = remPfxAndSC(line);
-            std::istringstream stream(line);
-            stream >> type >> name;
-
-            std::any val = read(f, type, name);
-            if (!val.has_value()) {
-                std::cout << "null\n";
-            } else if (type == "s") {
-                std::cout << std::any_cast<std::string>(val) << "\n";
-            } else if (type == "i") {
-                std::cout << std::any_cast<int>(val) << "\n";
-            } else if (type == "b") {
-                std::cout << (std::any_cast<bool>(val) ? "true" : "false") << "\n";
-            } else if (type == "f") {
-                std::cout << std::any_cast<float>(val) << "\n";
+            stream >> type;
+            if (type == "a") {
+                std::string elemType;
+                stream >> elemType >> name;
+                std::getline(stream >> std::ws, value);
+                writeAValue(f, elemType, name, value);
+            } else {
+                stream >> name;
+                std::getline(stream >> std::ws, value);
+                add(f, type, name, value);
             }
+        } else if (line.rfind("set ", 0) == 0) {
+            if (!isAuthed) return "Error: Authentication required for 'set'.\n";
+            line = remPfxAndSC(line);
+            std::istringstream stream(line);
+            stream >> type;
+            if (type == "a") {
+                std::string elemType;
+                stream >> elemType >> name;
+                std::getline(stream >> std::ws, value);
+                setAValue(f, elemType, name, value);
+            } else {
+                stream >> name;
+                std::getline(stream >> std::ws, value);
+                set(f, type, name, value);
+            }
+        } else if (line.rfind("del ", 0) == 0) {
+            if (!isAuthed) return "Error: Authentication required for 'del'.\n";
+            line = remPfxAndSC(line);
+            std::istringstream stream(line);
+            stream >> name;
+            idbshDelete(f, name);
+        } else if (line.rfind("read ", 0) == 0) {
+            line = remPfxAndSC(line);
+            std::istringstream stream(line);
+            stream >> type;
+            if (type == "a") {
+                std::string elemType;
+                stream >> elemType >> name;
+                out << readAValue(f, elemType, name) << "\n";
+            } else {
+                stream >> name;
+
+                std::any val = read(f, type, name);
+                if (!val.has_value()) {
+                    out << "null\n";
+                } else if (type == "s") {
+                    out << std::any_cast<std::string>(val) << "\n";
+                } else if (type == "i") {
+                    out << std::any_cast<int>(val) << "\n";
+                } else if (type == "b") {
+                    out << (std::any_cast<bool>(val) ? "true" : "false") << "\n";
+                } else if (type == "f") {
+                    out << std::any_cast<float>(val) << "\n";
+                }
+            }
+        } else if (line.rfind("findv ", 0) == 0) {
+            line = remPfxAndSC(line);
+            std::istringstream stream(line);
+            std::getline(stream >> std::ws, value);
+            findv(f, value);
+        } else if (line.rfind("findn ", 0) == 0) {
+            line = remPfxAndSC(line);
+            std::istringstream stream(line);
+            stream >> name;
+            findn(f, name);
         }
     }
-}
 
+    return out.str();
+}

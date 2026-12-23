@@ -1,0 +1,46 @@
+// 1. Select / create test database
+db test_suite.idb;
+
+// 2. Test 'add' across all 4 types (s, i, b, f)
+add s var2 "hello";
+add s var7 "hello";
+add s var20 "hello";
+add s other_str "world";
+
+add i variableB7 42;
+add i notAvariableB 42;
+add b tantvariableBn6 true;
+add f version 1.5;
+
+// 3. Test 'read' on all 4 types
+read s var2;
+read i variableB7;
+read b tantvariableBn6;
+read f version;
+
+// 4. Test 'set' (updating existing values)
+set s other_str "updated world";
+set i variableB7 99;
+set b tantvariableBn6 false;
+set f version 2.75;
+
+read s other_str;
+read i variableB7;
+read b tantvariableBn6;
+read f version;
+
+// 5. Test 'findv' (should match var2, var7, var20)
+findv "hello";
+
+// 6. Test 'findn' (should match variableB7, notAvariableB, tantvariableBn6)
+findn variableB;
+
+// 7. Test 'del' and verify it returns null/fallback
+del var7;
+read s var7;
+
+// 8. Test 'exit' (anything below exit should be ignored)
+exit;
+
+add s should_not_exist "ERROR";
+read s should_not_exist;

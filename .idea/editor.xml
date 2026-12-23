@@ -2,6 +2,7 @@
 <project version="4">
   <component name="BackendCodeEditorSettings">
     <option name="/Default/CodeInspection/ExcludedFiles/FilesAndFoldersToSkip2/=D7F33A17_002D6C4A_002D565E_002D84B3_002DA46AE946327B_002Fd_003Aapp_002Ff_003Amain_002Ecpp/@EntryIndexedValue" value="ExplicitlyExcluded" type="string" />
+    <option name="/Default/CodeInspection/ExcludedFiles/FilesAndFoldersToSkip2/=D7F33A17_002D6C4A_002D565E_002D84B3_002DA46AE946327B_002Fd_003Aserver_002Ff_003Aserver_002Ecpp/@EntryIndexedValue" value="ExplicitlyExcluded" type="string" />
     <option name="/Default/CodeInspection/ExcludedFiles/FilesAndFoldersToSkip2/=D7F33A17_002D6C4A_002D565E_002D84B3_002DA46AE946327B_002Fd_003Ashell_002Fd_003Aparser_002Ff_003Aparser_002Ecpp/@EntryIndexedValue" value="ExplicitlyExcluded" type="string" />
     <option name="/Default/CodeInspection/ExcludedFiles/FilesAndFoldersToSkip2/=D7F33A17_002D6C4A_002D565E_002D84B3_002DA46AE946327B_002Fd_003Ashell_002Fd_003Ashcmds_002Ff_003Ashcmds_002Ecpp/@EntryIndexedValue" value="ExplicitlyExcluded" type="string" />
     <option name="/Default/CodeInspection/ExcludedFiles/FilesAndFoldersToSkip2/=D7F33A17_002D6C4A_002D565E_002D84B3_002DA46AE946327B_002Fd_003Ashell_002Fd_003Ashcmds_002Ff_003Ashcmds_002Ehpp/@EntryIndexedValue" value="ExplicitlyExcluded" type="string" />

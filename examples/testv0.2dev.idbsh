@@ -1,0 +1,43 @@
+db /tmp/test_v02dev.idb;
+
+// 1. Add arrays of all four types (s, i, b, f)
+add a s fruits ["apple", "banana", "cherry"];
+add a i scores [10, 20, 30];
+add a b flags [true, false, true];
+add a f ratios [1.25, 2.5, 3.75];
+
+// 2. Read full arrays
+read a s fruits;
+read a i scores;
+
+// 3. Read single elements (1-based indexing)
+// Expected: apple, cherry, 20, false, 3.75
+read a s fruits[1];
+read a s fruits[3];
+read a i scores[2];
+read a b flags[2];
+read a f ratios[3];
+
+// 4. Test out-of-bounds reads (0 and 99 -> Expected: null, null)
+read a s fruits[0];
+read a s fruits[99];
+
+// 5. Update a single array index (1-based)
+// Expected: ["apple", "mango", "cherry"] and mango
+set a s fruits[2] "mango";
+read a s fruits;
+read a s fruits[2];
+
+// 6. Overwrite an entire array
+// Expected: [100, 200]
+set a i scores [100, 200];
+read a i scores;
+
+// 7. Test findn and del on arrays
+// Expected: a s fruits
+findn fruit;
+del fruits;
+// Expected: null
+read a s fruits;
+
+exit;

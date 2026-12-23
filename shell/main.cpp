@@ -16,6 +16,7 @@
 #include "parser/parser.hpp"
 #include "shcmds/shcmds.hpp"
 #include <fstream>
+#include "../server/server.hpp"
 
 std::string banner =
     "                              \n"
@@ -58,7 +59,7 @@ int main(int argc, char *argv[])
     {
         std::cout << banner;
         // run idbsh
-        parse(argv[2]);
+        std::cout << parse(argv[2]);
         return 0;
     }
     // -c
@@ -80,7 +81,7 @@ int main(int argc, char *argv[])
         // make temp .idbsh file
         createAndAppend(tfl, rest);
         // run temp .idbsh file
-        parse(tfl);
+        std::cout << parse(tfl);
         // delete temp .idbsh file
         if (!std::filesystem::remove(tfl))
         {
@@ -89,8 +90,101 @@ int main(int argc, char *argv[])
     }
     else if (argc > 1 && std::string_view(argv[1]) == "-v")
     {
-        std::cout << banner << "IDB DATABASE\nv0.1" << std::endl;
+        std::cout << banner << "IDB DATABASE\nv0.2dev" << std::endl;
 
         exit(0);
     }
+    // -n <db> <password> [log] [port]
+    else if (argc >= 4 && std::string_view(argv[1]) == "-n")
+    {
+        std::cout << banner;
+        std::string dbPath = argv[2];
+        std::string password = argv[3];
+
+        bool log = true;
+        if (argc >= 5)
+        {
+            std::string_view logArg(argv[4]);
+            log = (logArg == "true" || logArg == "1");
+        }
+
+        int port = 6380;
+        if (argc >= 6)
+        {
+            try
+            {
+                port = std::stoi(argv[5]);
+            }
+            catch (...)
+            {
+                std::cerr << "Error: Invalid port '" << argv[5] << "'\n";
+                return 1;
+            }
+        }
+
+        startServer(port, dbPath, password, log);
+        return 0;
+    }
+
+    // -r <ip[:port]> [-s <file.idbsh> | <request>]
+    else if (argc >= 4 && std::string_view(argv[1]) == "-r")
+    {
+        std::cout << banner;
+        std::string target = argv[2];
+        std::string host = target;
+        int port = 6380; // Default port if none specified
+
+        size_t colonPos = target.find(':');
+        if (colonPos != std::string::npos)
+        {
+            host = target.substr(0, colonPos);
+            try
+            {
+                port = std::stoi(target.substr(colonPos + 1));
+            }
+            catch (...)
+            {
+                std::cerr << "Error: Invalid port in '" << target << "'\n";
+                return 1;
+            }
+        }
+
+        std::string req;
+
+        // Mode 1: Run a local .idbsh script file remotely (-s <file.idbsh>)
+        if (std::string_view(argv[3]) == "-s")
+        {
+            if (argc < 5)
+            {
+                std::cerr << "Error: Missing script file path after -s\n";
+                return 1;
+            }
+
+            std::ifstream scriptFile(argv[4]);
+            if (!scriptFile.is_open())
+            {
+                std::cerr << "Error opening script file: " << argv[4] << "\n";
+                return 1;
+            }
+
+            // Read entire .idbsh file into 'req'
+            std::ostringstream ss;
+            ss << scriptFile.rdbuf();
+            req = ss.str();
+        }
+        // Mode 2: Run inline command(s)
+        else
+        {
+            for (int i = 3; i < argc; ++i)
+            {
+                if (i > 3) req += " ";
+                req += argv[i];
+            }
+        }
+
+        std::cout << request(host, port, req);
+        return 0;
+    }
+
+
 }
