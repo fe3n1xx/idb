@@ -13,5 +13,7 @@ std::optional<int> readIValue(std::string fileW, std::string name);
 std::optional<bool> readBValue(std::string fileW, std::string name);
 std::optional<float> readFValue(std::string fileW, std::string name);
 void writeValue(std::string type, std::string fileW, std::string name, std::string value);
+void idbshDelete(const std::string& fileW, const std::string& name);
+void setValue(std::string type, std::string fileW, std::string name, std::string value);
 
 #endif //IDB_SHCMDS_HPP

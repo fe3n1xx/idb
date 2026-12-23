@@ -156,14 +156,53 @@ void writeValue(std::string type, std::string fileW, std::string name, std::stri
     } else return;
 }
 
-int main()
+void idbshDelete(const std::string& fileW, const std::string& name)
 {
-    // temp for testing
-    std::string f = "/home/nm/Desktop/Coding/idb/app/db.idb"; // Adjust to where db.idb actually is
-    std::cout << readSValue(f, "hello") << std::endl;
-    std::cout << readIValue(f, "goodbye").value_or(-1) << std::endl;
-    std::cout << readBValue(f, "goob").value_or(false) << std::endl;
-    std::cout << readFValue(f, "fltpn").value_or(-1.0f) << std::endl;
-    writeValue("s", f, "ain", "hello");
-    std::cout << readSValue(f, "ain") << std::endl;
+    std::ifstream inFile(fileW);
+    if (!inFile.is_open())
+    {
+        std::cerr << "Error opening file " << fileW << "\n";
+        return;
+    }
+
+    std::vector<std::string> lines;
+    std::string line;
+
+    // 1. Read every line and keep only the ones that DON'T match the 2nd word
+    while (std::getline(inFile, line))
+    {
+        std::istringstream stream(line);
+        std::string type, key;
+
+        // Extract 1st word (type) and 2nd word (key)
+        if (stream >> type >> key && key == name)
+        {
+            continue; // Skip this line (effectively deleting it)
+        }
+
+        lines.push_back(line);
+    }
+    inFile.close();
+
+    // 2. Reopen the file in overwrite mode (default) and write back the kept lines
+    std::ofstream outFile(fileW);
+    if (!outFile.is_open())
+    {
+        std::cerr << "Error writing to file " << fileW << "\n";
+        return;
+    }
+
+    for (const std::string& keptLine : lines)
+    {
+        outFile << keptLine << "\n";
+    }
+}
+
+void setValue(std::string type, std::string fileW, std::string name, std::string value)
+{
+    //
+    if (type != "s" && type != "i" && type != "b" && type != "f") return;
+    idbshDelete(fileW, name);
+    writeValue(type, fileW, name, value);
+    return;
 }

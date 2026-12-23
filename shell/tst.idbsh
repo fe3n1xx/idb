@@ -1,0 +1,7 @@
+db db.idb;
+
+read b fl;
+add f fpntest 7.00;
+read f fpntest;
+// reads
+exit;
