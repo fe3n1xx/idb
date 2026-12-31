@@ -8,6 +8,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <stdexcept>
 #include "shcmds.hpp"
 
 
@@ -59,8 +60,20 @@ std::optional<int> readIValue(std::string fileW, std::string name)
         if (line.rfind(target, 0) == 0)
         {
             line.erase(0, target.length());
-            int tor = std::stoi(line);
-            return tor;
+
+            try{
+                int tor = std::stoi(line);
+                return tor;
+            }
+            catch (const std::invalid_argument&){
+                std::cerr << "Invalid integer value\n";
+                return std::nullopt;
+            }
+            catch (const std::out_of_range&){
+                std::cerr << "Integer value out of range\n";
+                return std::nullopt;
+            }
+            
         }
     }
     return std::nullopt;
@@ -108,8 +121,20 @@ std::optional<float> readFValue(std::string fileW, std::string name)
         if (line.rfind(target, 0) == 0)
         {
             line.erase(0, target.length());
-            float tor = std::stof(line);
-            return tor;
+
+            try{
+                float tor = std::stof(line);
+                return tor;
+            }
+            catch (const std::invalid_argument&){
+                std::cerr << "Invalid float value\n";
+                return std::nullopt;
+            }
+            catch (const std::out_of_range&){
+                std::cerr << "Float value out of range\n";
+                return std::nullopt;
+            }
+            
         }
     }
     return std::nullopt;
@@ -210,13 +235,16 @@ void setValue(std::string type, std::string fileW, std::string name, std::string
     writeValue(type, fileW, name, value);
     return;
 }
-void findn(const std::string& fileW, const std::string& query)
+std::string findn(const std::string& fileW, const std::string& query)
 {
+
     std::ifstream file(fileW);
+    std::string result;
+
     if (!file.is_open())
     {
         std::cerr << "Error opening file " << fileW << "\n";
-        return;
+        return "";
     }
 
     std::string line;
@@ -231,24 +259,28 @@ void findn(const std::string& fileW, const std::string& query)
             {
                 if (word3.find(query) != std::string::npos)
                 {
-                    std::cout << "a " << word2 << " " << word3 << "\n";
+                    result += "a " + word2 + " " + word3 + "\n";
                 }
             }
             else if (type != "a" && word2.find(query) != std::string::npos)
             {
-                std::cout << type << " " << word2 << "\n";
+                result += type + " " + word2 + "\n";
             }
         }
     }
 
+    return result;
+
 }
-void findv(const std::string& fileW, std::string query)
+std::string findv(const std::string& fileW, std::string query)
 {
     std::ifstream file(fileW);
+    std::string result;
+
     if (!file.is_open())
     {
         std::cerr << "Error opening file " << fileW << "\n";
-        return;
+        return "";
     }
 
     // Strip outer quotes from the search query if present
@@ -275,10 +307,12 @@ void findv(const std::string& fileW, std::string query)
 
             if (val == query)
             {
-                std::cout << type << " " << name << "\n";
+                result += type + " " + name + "\n";
             }
         }
     }
+
+    return result;
 }
 
 /*
