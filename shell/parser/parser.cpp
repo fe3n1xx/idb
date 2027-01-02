@@ -247,12 +247,12 @@ std::string parse(std::string sh, std::string lockedDb, std::string requiredPass
             line = remPfxAndSC(line);
             std::istringstream stream(line);
             std::getline(stream >> std::ws, value);
-            findv(f, value);
+            out << findv(f, value);
         } else if (line.rfind("findn ", 0) == 0) {
             line = remPfxAndSC(line);
             std::istringstream stream(line);
             stream >> name;
-            findn(f, name);
+            out << findn(f, name);
         }
     }
 
