@@ -10,7 +10,7 @@ git clone https://github.com/fe3n1xx/idb.git && cd idb && chmod +x install.sh &&
 ```
 ## idb application
 Run idb shell file (`.idbsh`): `idb -s <file>` <br>
-Run idb command: `idb -s <command>` <br>
+Run idb command: `idb -c <command>` <br>
 Put the command in single quotes, e.g.: <br>
 `idb -c 'db db.idb; read s stringVariable;'`
 ## idb shell (idbsh)
@@ -65,3 +65,30 @@ There are 2 idbn commands: `idb -n` and `idb -r` <br>
 ### syntax
 `idb -n <db> <password> [log] [port]` - log and port ar optional, e.g. `idb -n db.idb passwd true 6380` - The default port is 6380 <br>
 `idb -r <ip[:port]> [-s <file.idbsh> | <request>]` e.g. `idb -r localhost:6380 'auth passwd; add a i dg [22,45,7];'
+
+## Setting up the development environment on Windows (WSL 2)
+IDB uses POSIX networking APIs. On Windows, IDB can be built
+and run using Windows Subsystem for Linux (WSL 2).
+### Install WSL
+Run the following command in PowerShell:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Restart Windows if required, then launch Ubuntu.
+### Install dependencies
+```bash
+sudo apt update
+sudo apt install build-essential cmake git libssl-dev
+```
+### Clone and build
+```bash
+cd ~
+git clone https://github.com/fe3n1xx/idb.git
+cd idb
+cmake -S . -B build
+cmake --build build --parallel
+```
+The executable will be available at `build/idb`.
+
